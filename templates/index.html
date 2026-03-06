@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ShiftSync — Schedule</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <a class="nav-brand" href="/">
+    <div class="nav-brand-icon">📅</div>
+    <div class="nav-brand-name">Shift<span>Sync</span></div>
+  </a>
+  <div class="nav-links">
+    <a href="/" class="nav-link active">Schedule</a>
+    <a href="/staff" class="nav-link">Staff</a>
+  </div>
+  <div class="nav-right">
+    <a href="/export/pdf?week={{ schedule.week_start }}" class="btn btn-ghost">⬇ Export PDF</a>
+  </div>
+</nav>
+
+<main class="main">
+
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Weekly <span>Schedule</span></h1>
+      <p class="page-sub">// {{ schedule.week_start }} → {{ schedule.week_end }}</p>
+    </div>
+    <div style="display:flex; gap:.75rem; align-items:center; flex-wrap:wrap;">
+      <div class="week-nav">
+        <a href="/?week={{ prev_week }}" class="week-nav-btn">←</a>
+        <span class="week-nav-label">{{ schedule.week_start }} – {{ schedule.week_end }}</span>
+        <a href="/?week={{ next_week }}" class="week-nav-btn">→</a>
+      </div>
+      <form method="post" action="/shift/clear-week" onsubmit="return confirm('Clear all shifts this week?')">
+        <input type="hidden" name="week_start" value="{{ schedule.week_start }}"/>
+        <button type="submit" class="btn btn-danger btn-sm">🗑 Clear Week</button>
+      </form>
+    </div>
+  </div>
+
+  {% if schedule.conflicts %}
+  <div class="conflicts-bar">
+    <span class="conflicts-title">⚠ {{ schedule.conflicts|length }} conflict{{ 's' if schedule.conflicts|length > 1 else '' }}</span>
+    {% for c in schedule.conflicts %}
+    <span class="conflict-item">
+      <span class="conflict-dot {{ c.type }}"></span>
+      {{ c.message }}
+    </span>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <p class="section-label">Week at a glance</p>
+  <div class="calendar-wrap">
+    <div class="calendar">
+
+      <!-- Header row -->
+      <div class="cal-corner">shift</div>
+      {% for day in days %}
+      <div class="cal-day-header">
+        <div class="cal-day-name {% if day in ['Saturday','Sunday'] %}weekend{% endif %}">{{ day[:3] }}</div>
+      </div>
+      {% endfor %}
+
+      <!-- Shift rows -->
+      {% for shift_type in shifts %}
+      <div class="cal-shift-label shift-{{ shift_type | lower }}">
+        <span class="shift-label-name">{{ shift_type }}</span>
+        <span class="shift-label-time">
+          {% if shift_type == 'Morning' %}06:00–14:00
+          {% elif shift_type == 'Afternoon' %}14:00–18:00
+          {% else %}18:00–00:00{% endif %}
+        </span>
+      </div>
+
+      {% for day in days %}
+      {% set cell_shifts = schedule.shifts_for(day, shift_type) %}
+      {% set conflict    = schedule.has_conflict(day, shift_type) %}
+      <div class="cal-cell {% if conflict %}has-conflict{% endif %}">
+        <div class="staff-chips">
+          {% for s in cell_shifts %}
+          <div class="staff-chip">
+            <div class="chip-info">
+              <span class="role-dot role-{{ s.staff_role }}"></span>
+              <span class="chip-name" title="{{ s.staff_name }}">{{ s.staff_name.split()[0] }}</span>
+              <span class="chip-role">{{ s.staff_role }}</span>
+            </div>
+            <form method="post" action="/shift/remove" style="display:inline">
+              <input type="hidden" name="shift_id"   value="{{ s.id }}"/>
+              <input type="hidden" name="week_start" value="{{ schedule.week_start }}"/>
+              <button type="submit" class="chip-remove" title="Remove">×</button>
+            </form>
+          </div>
+          {% endfor %}
+        </div>
+        <button class="add-shift-btn"
+                onclick="openModal('{{ day }}','{{ shift_type }}','{{ schedule.week_start }}')">
+          + add
+        </button>
+      </div>
+      {% endfor %}
+      {% endfor %}
+
+    </div>
+  </div>
+
+</main>
+
+<!-- Assign shift modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <h2 class="modal-title" id="modalTitle">Assign Staff</h2>
+    <p class="modal-sub" id="modalSub"></p>
+
+    <form method="post" action="/shift/assign">
+      <input type="hidden" name="day"        id="fDay"/>
+      <input type="hidden" name="shift_type" id="fShift"/>
+      <input type="hidden" name="week_start" id="fWeek"/>
+
+      <div class="form-group">
+        <label class="form-label">Staff Member</label>
+        <select name="staff_id" id="fStaff" class="form-select" required>
+          <option value="">— select staff —</option>
+          {% for s in staff %}
+          <option value="{{ s.id }}">{{ s.name }} ({{ s.role }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Note (optional)</label>
+        <input type="text" name="note" id="fNote" class="form-input" placeholder="e.g. cover shift"/>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Assign →</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>

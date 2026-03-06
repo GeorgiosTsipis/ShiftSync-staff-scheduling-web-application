@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ShiftSync — Staff</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+</head>
+<body>
+
+<nav class="navbar">
+  <a class="nav-brand" href="/">
+    <div class="nav-brand-icon">📅</div>
+    <div class="nav-brand-name">Shift<span>Sync</span></div>
+  </a>
+  <div class="nav-links">
+    <a href="/" class="nav-link">Schedule</a>
+    <a href="/staff" class="nav-link active">Staff</a>
+  </div>
+  <div class="nav-right">
+    <button class="btn btn-primary" onclick="openAddStaff()">+ Add Staff</button>
+  </div>
+</nav>
+
+<main class="main">
+
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Staff <span>Management</span></h1>
+      <p class="page-sub">// {{ staff | selectattr('is_active') | list | length }} active members</p>
+    </div>
+    <button class="btn btn-primary" onclick="openAddStaff()">+ Add Staff Member</button>
+  </div>
+
+  <p class="section-label">Team</p>
+  <div class="staff-grid">
+
+    {% for s in staff %}
+    <div class="staff-card {% if not s.is_active %}inactive{% endif %}">
+      <div class="staff-card-header">
+        <div class="staff-avatar">{{ s.name[0] }}</div>
+        <div>
+          <div class="staff-name">{{ s.name }}</div>
+          <div class="staff-role-badge">
+            <span class="role-dot role-{{ s.role }}"></span>
+            {{ s.role }}
+            {% if not s.is_active %}<span class="badge-inactive">inactive</span>{% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="staff-info">
+        {% if s.phone %}<span>📞 {{ s.phone }}</span>{% endif %}
+        {% if s.email %}<span>✉ {{ s.email }}</span>{% endif %}
+        {% if not s.phone and not s.email %}<span>No contact info</span>{% endif %}
+      </div>
+      {% if s.is_active %}
+      <div class="staff-actions">
+        <button class="btn btn-ghost btn-sm"
+          onclick="openEditStaff({{ s.id }}, '{{ s.name }}', '{{ s.role }}', '{{ s.phone }}', '{{ s.email }}')">
+          ✏ Edit
+        </button>
+        <form method="post" action="/staff/remove" onsubmit="return confirm('Remove {{ s.name }}?')">
+          <input type="hidden" name="staff_id" value="{{ s.id }}"/>
+          <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+
+  </div>
+</main>
+
+<!-- Add staff modal -->
+<div class="modal-overlay" id="staffModalOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeAddStaff()">✕</button>
+    <h2 class="modal-title">Add Staff Member</h2>
+    <p class="modal-sub">// fill in the details below</p>
+    <form method="post" action="/staff/add">
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input type="text" name="name" class="form-input" placeholder="e.g. Maria Papadaki" required/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Role</label>
+        <select name="role" class="form-select" required>
+          {% for r in roles %}
+          <option value="{{ r }}">{{ r }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone</label>
+        <input type="text" name="phone" class="form-input" placeholder="+30 698 000 0000"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" name="email" class="form-input" placeholder="staff@example.com"/>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeAddStaff()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add Member →</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit staff modal -->
+<div class="modal-overlay" id="editModalOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeEditStaff()">✕</button>
+    <h2 class="modal-title">Edit Staff Member</h2>
+    <p class="modal-sub">// update details</p>
+    <form method="post" action="/staff/edit">
+      <input type="hidden" name="staff_id" id="eId"/>
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input type="text" name="name" id="eName" class="form-input" required/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Role</label>
+        <select name="role" id="eRole" class="form-select">
+          {% for r in roles %}
+          <option value="{{ r }}">{{ r }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone</label>
+        <input type="text" name="phone" id="ePhone" class="form-input"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" name="email" id="eEmail" class="form-input"/>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" onclick="closeEditStaff()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes →</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>
